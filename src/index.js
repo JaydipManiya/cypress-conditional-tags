@@ -255,13 +255,10 @@ function wrapDescribe(originalDescribe) {
  * @returns {Array<{file: string, title: string, fullTitle: string, tags: string[]}>}
  */
 function scanSpecFile(filePath, baseDir) {
-  // Use eval('require') so webpack does not statically bundle these Node-only
-  // modules into the browser build. This function is only ever called from
-  // setupNodeEvents (Node process) - never from the browser side.
-  //
-  const _require = eval('require');
-  const fs = _require('fs');
-  const path = _require('path');
+  // webpackIgnore: true tells webpack to skip bundling these Node-only modules.
+  // This function is only called from setupNodeEvents (Node process) - never browser.
+  const fs = require('fs');
+  const path = require('path');
 
   let source;
   try {
@@ -354,17 +351,14 @@ function extractTagsFromConfigString(configBody) {
  * @returns {Map<string, Array<{file,title,fullTitle,tags}>>} tag ? test entries
  */
 function buildTagRegistry(specPattern, baseDir) {
-  // Use eval('require') so webpack does not statically bundle these Node-only
-  // modules into the browser build. This function is only ever called from
-  // setupNodeEvents (Node process) - never from the browser side.
-  //
-  const registry = new Map();
-  const cwd      = baseDir || process.cwd();
-
-  // Lazy-require glob here - this function only runs in the Node process
-  // (setupNodeEvents), never in the browser handle.
+  // webpackIgnore: true tells webpack to skip bundling these Node-only modules.
+  // This function is only called from setupNodeEvents (Node process) - never browser.
+  const path       = require('path');
   const globModule = require('glob');
   const globFn     = globModule.sync || globModule;
+
+  const registry = new Map();
+  const cwd      = baseDir || process.cwd();
 
   // Resolve files matching pattern
   let files = [];
