@@ -42,14 +42,14 @@ This makes test suites:
 This plugin makes both runtime tags (from CLI) and test tags (from config) accessible inside your tests:
 
 ```javascript
-it('Test Case 01', { tags: ['IS_QA', 'IS_GA'] }, () => {
-  // Access runtime tag from CLI (passed via --env conditionalTags=IS_QA)
-  if (Cypress.Tags.isRuntime('IS_QA')) {
+it('Test Case 01', { tags: ['QA', 'PROD'] }, () => {
+  // Access runtime tag from CLI (passed via --env conditionalTags=QA)
+  if (Cypress.Tags.isRuntime('QA')) {
     cy.log('Running in QA mode')
     cy.visit('https://qa.example.com')
-  } else if (Cypress.Tags.isRuntime('IS_GA')) {
-    cy.log('Running in GA mode')
-    cy.visit('https://ga.example.com')
+  } else if (Cypress.Tags.isRuntime('PROD')) {
+    cy.log('Running in PROD mode')
+    cy.visit('https://prod.example.com')
   }
   
   // Access test's configured tags
@@ -63,7 +63,7 @@ it('Test Case 01', { tags: ['IS_QA', 'IS_GA'] }, () => {
 **Use `conditionalTags`** to pass runtime tags:
 
 ```bash
-npx cypress run --env conditionalTags=IS_QA
+npx cypress run --env conditionalTags=QA
 ```
 
 ```bash
@@ -113,11 +113,11 @@ Use Cypress's native `tags` option in test configuration:
 
 ```javascript
 describe('Login Tests', () => {
-  it('should login with valid credentials', { tags: ['IS_QA', 'SMOKE'] }, () => {
+  it('should login with valid credentials', { tags: ['QA', 'SMOKE'] }, () => {
     // Test code
   })
   
-  it('should show error for invalid credentials', { tags: ['IS_QA', 'REGRESSION'] }, () => {
+  it('should show error for invalid credentials', { tags: ['QA', 'REGRESSION'] }, () => {
     // Test code
   })
 })
@@ -131,9 +131,9 @@ Use `conditionalTags` for conditional logic - **all tests will run**:
 
 ```bash
 # Pass runtime tag for conditional logic using conditionalTags
-npx cypress run --env conditionalTags=IS_QA
+npx cypress run --env conditionalTags=QA
 
-# Result: All tests execute, but Cypress.Tags.isRuntime('IS_QA') returns true
+# Result: All tests execute, but Cypress.Tags.isRuntime('QA') returns true
 
 # Multiple tags for conditional logic
 npx cypress run --env conditionalTags=tag5+tag6
@@ -180,11 +180,11 @@ npx cypress run --env grepTags=tag2,conditionalTags=tag5+tag6
 #                        Cypress.Tags.isRuntime('tag6') returns true
 
 # Another example: Filter with multiple tags, different conditional tags
-npx cypress run --env grepTags=SMOKE+REGRESSION,conditionalTags=IS_QA
+npx cypress run --env grepTags=SMOKE+REGRESSION,conditionalTags=QA
 
 # Result:
 # - Runs tests tagged with SMOKE OR REGRESSION (filtering)
-# - Inside tests: Cypress.Tags.isRuntime('IS_QA') returns true (conditional logic)
+# - Inside tests: Cypress.Tags.isRuntime('QA') returns true (conditional logic)
 ```
 
 **Key Benefits:**
@@ -199,24 +199,24 @@ npx cypress run --env grepTags=SMOKE+REGRESSION,conditionalTags=IS_QA
 Use `Cypress.Tags` for immediate, synchronous access:
 
 ```javascript
-it('should test feature', { tags: ['IS_QA', 'SMOKE'] }, () => {
+it('should test feature', { tags: ['QA', 'SMOKE'] }, () => {
   // Get runtime tag from CLI
   const runtimeTag = Cypress.Tags.getRuntime()
-  console.log(runtimeTag) // 'IS_QA' (if run with --env conditionalTags=IS_QA)
+  console.log(runtimeTag) // 'QA' (if run with --env conditionalTags=QA)
   
   // Check if running with specific tag
-  if (Cypress.Tags.isRuntime('IS_QA')) {
+  if (Cypress.Tags.isRuntime('QA')) {
     cy.log('Running in QA mode')
   }
   
   // Check for any of multiple tags
-  if (Cypress.Tags.isAnyRuntime('IS_QA', 'IS_STAGING')) {
+  if (Cypress.Tags.isAnyRuntime('QA', 'IS_STAGING')) {
     cy.log('Running in non-production environment')
   }
   
   // Get test's configured tags
   const testTags = Cypress.Tags.getTest()
-  console.log(testTags) // ['IS_QA', 'SMOKE']
+  console.log(testTags) // ['QA', 'SMOKE']
   
   // Check if test has specific tag
   if (Cypress.Tags.hasTest('SMOKE')) {
@@ -235,12 +235,12 @@ it('should test feature', { tags: ['IS_QA', 'SMOKE'] }, () => {
 Use custom Cypress commands for chainable operations:
 
 ```javascript
-it('should test feature', { tags: ['IS_QA', 'SMOKE'] }, () => {
+it('should test feature', { tags: ['QA', 'SMOKE'] }, () => {
   cy.getRuntimeTag().then(tag => {
     cy.log(`Runtime tag: ${tag}`)
   })
   
-  cy.isRuntimeTag('IS_QA').then(isQA => {
+  cy.isRuntimeTag('QA').then(isQA => {
     if (isQA) {
       cy.log('Running in QA mode')
     }
@@ -263,8 +263,8 @@ it('should test feature', { tags: ['IS_QA', 'SMOKE'] }, () => {
 ### Example 1: Environment-Specific URLs
 
 ```javascript
-it('should use correct environment', { tags: ['IS_QA', 'IS_PROD'] }, () => {
-  const baseUrl = Cypress.Tags.isRuntime('IS_QA') 
+it('should use correct environment', { tags: ['QA', 'IS_PROD'] }, () => {
+  const baseUrl = Cypress.Tags.isRuntime('QA') 
     ? 'https://qa-api.example.com'
     : Cypress.Tags.isRuntime('IS_PROD')
     ? 'https://api.example.com'
@@ -295,7 +295,7 @@ it('should test checkout', { tags: ['FAST', 'FULL'] }, () => {
 ### Example 3: Environment-Specific Test Data
 
 ```javascript
-it('should process data', { tags: ['IS_QA', 'SMALL_DATA', 'LARGE_DATA'] }, () => {
+it('should process data', { tags: ['QA', 'SMALL_DATA', 'LARGE_DATA'] }, () => {
   const recordCount = Cypress.Tags.isRuntime('LARGE_DATA') ? 10000 : 100
   
   cy.request('POST', '/api/generate-data', { count: recordCount })
@@ -326,9 +326,9 @@ it('should validate production', { tags: ['IS_PROD', 'CRITICAL'] }, () => {
 ### Example 5: Feature Flags
 
 ```javascript
-it('should test features', { tags: ['IS_QA', 'NEW_FEATURE'] }, () => {
+it('should test features', { tags: ['QA', 'NEW_FEATURE'] }, () => {
   const features = {
-    newCheckout: Cypress.Tags.isRuntime('IS_QA'),
+    newCheckout: Cypress.Tags.isRuntime('QA'),
     betaFeatures: Cypress.Tags.hasTest('NEW_FEATURE')
   }
   
@@ -349,9 +349,9 @@ it('should test features', { tags: ['IS_QA', 'NEW_FEATURE'] }, () => {
 |--------|-------------|---------|---------|
 | `getRuntime()` | Get runtime tag from CLI | `string \| null` | `Cypress.Tags.getRuntime()` |
 | `getAllRuntime()` | Get all runtime tags | `string[]` | `Cypress.Tags.getAllRuntime()` |
-| `isRuntime(tag)` | Check if runtime tag matches | `boolean` | `Cypress.Tags.isRuntime('IS_QA')` |
-| `isAnyRuntime(...tags)` | Check if any runtime tag matches | `boolean` | `Cypress.Tags.isAnyRuntime('IS_QA', 'IS_STAGING')` |
-| `isAllRuntime(...tags)` | Check if all runtime tags match | `boolean` | `Cypress.Tags.isAllRuntime('IS_QA', 'SMOKE')` |
+| `isRuntime(tag)` | Check if runtime tag matches | `boolean` | `Cypress.Tags.isRuntime('QA')` |
+| `isAnyRuntime(...tags)` | Check if any runtime tag matches | `boolean` | `Cypress.Tags.isAnyRuntime('QA', 'IS_STAGING')` |
+| `isAllRuntime(...tags)` | Check if all runtime tags match | `boolean` | `Cypress.Tags.isAllRuntime('QA', 'SMOKE')` |
 | `getTest()` | Get test's configured tags | `string[]` | `Cypress.Tags.getTest()` |
 | `hasTest(tag)` | Check if test has specific tag | `boolean` | `Cypress.Tags.hasTest('SMOKE')` |
 | `hasAnyTest(...tags)` | Check if test has any tag | `boolean` | `Cypress.Tags.hasAnyTest('SMOKE', 'REGRESSION')` |
@@ -364,7 +364,7 @@ it('should test features', { tags: ['IS_QA', 'NEW_FEATURE'] }, () => {
 |---------|-------------|---------|---------|
 | `cy.getRuntimeTag()` | Get runtime tag from CLI | `Chainable<string \| null>` | `cy.getRuntimeTag().then(tag => ...)` |
 | `cy.getAllRuntimeTags()` | Get all runtime tags | `Chainable<string[]>` | `cy.getAllRuntimeTags().then(tags => ...)` |
-| `cy.isRuntimeTag(tag)` | Check if runtime tag matches | `Chainable<boolean>` | `cy.isRuntimeTag('IS_QA').then(is => ...)` |
+| `cy.isRuntimeTag(tag)` | Check if runtime tag matches | `Chainable<boolean>` | `cy.isRuntimeTag('QA').then(is => ...)` |
 | `cy.getTestTags()` | Get test's configured tags | `Chainable<string[]>` | `cy.getTestTags().then(tags => ...)` |
 | `cy.hasTestTag(tag)` | Check if test has specific tag | `Chainable<boolean>` | `cy.hasTestTag('SMOKE').then(has => ...)` |
 | `cy.matchesRuntimeTag()` | Check if test has runtime tag | `Chainable<boolean>` | `cy.matchesRuntimeTag().then(matches => ...)` |
@@ -374,10 +374,10 @@ it('should test features', { tags: ['IS_QA', 'NEW_FEATURE'] }, () => {
 Full TypeScript definitions are included. No additional setup required!
 
 ```typescript
-it('should test', { tags: ['IS_QA', 'SMOKE'] }, () => {
+it('should test', { tags: ['QA', 'SMOKE'] }, () => {
   const runtimeTag: string | null = Cypress.Tags.getRuntime()
   const testTags: string[] = Cypress.Tags.getTest()
-  const isQA: boolean = Cypress.Tags.isRuntime('IS_QA')
+  const isQA: boolean = Cypress.Tags.isRuntime('QA')
   
   cy.getRuntimeTag().then((tag: string | null) => {
     // TypeScript knows the type
@@ -399,13 +399,20 @@ it('should test', { tags: ['IS_QA', 'SMOKE'] }, () => {
 - **TypeScript**: Full support included
 - **@cypress/grep**: Fully compatible
 
+
+## Release note for v2.0.0
+v2.0.0 requires Cypress '>=15.10.0' and uses `Cypress.expose()` instead of `Cypress.env()`.
+On older Cypress version use 'npm install cypress-conditional-tags@1.0.1'
+For more information about the release notes, please refer to the CHANGELOG.md file.
+
+
 ## Best Practices
 
-1. **Use Descriptive Tag Names**: `IS_QA`, `IS_PROD`, `SMOKE`, `REGRESSION` are better than `Q`, `P`, `S`, `R`
+1. **Use Descriptive Tag Names**: `QA`, `IS_PROD`, `SMOKE`, `REGRESSION` are better than `Q`, `P`, `S`, `R`
 2. **Prefer Synchronous API**: Use `Cypress.Tags.isRuntime()` over `cy.isRuntimeTag()` for simpler code
 3. **Combine with @cypress/grep**: Use for filtering + runtime logic
 4. **Document Tags**: Maintain a list of available tags in your project
-5. **Environment Tags**: Use `IS_QA`, `IS_STAGING`, `IS_PROD` for environment-specific logic
+5. **Environment Tags**: Use `QA`, `IS_STAGING`, `IS_PROD` for environment-specific logic
 6. **Test Type Tags**: Use `SMOKE`, `REGRESSION`, `CRITICAL` for test categorization
 
 

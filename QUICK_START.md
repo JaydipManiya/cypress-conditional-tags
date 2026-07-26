@@ -56,7 +56,7 @@ Use Cypress's native `tags` option:
 
 ```javascript
 describe('Login Tests', () => {
-  it('should login successfully', { tags: ['IS_QA', 'SMOKE'] }, () => {
+  it('should login successfully', { tags: ['QA', 'SMOKE'] }, () => {
     cy.visit('/login')
     cy.get('[data-cy=username]').type('user')
     cy.get('[data-cy=password]').type('pass')
@@ -70,7 +70,7 @@ describe('Login Tests', () => {
 
 ```bash
 # Pass runtime tag for conditional logic (all tests still run)
-npx cypress run --env conditionalTags=IS_QA
+npx cypress run --env conditionalTags=QA
 
 # Pass multiple runtime tags
 npx cypress run --env conditionalTags=tag5+tag6
@@ -83,11 +83,11 @@ npx cypress run --env conditionalTags=tag5+tag6
 ### 3. Use Tags in Test Logic
 
 ```javascript
-it('should test feature', { tags: ['IS_QA', 'IS_PROD'] }, () => {
+it('should test feature', { tags: ['QA', 'PROD'] }, () => {
   // Use different URL based on runtime tag
-  if (Cypress.Tags.isRuntime('IS_QA')) {
+  if (Cypress.Tags.isRuntime('QA')) {
     cy.visit('https://qa.example.com')
-  } else if (Cypress.Tags.isRuntime('IS_PROD')) {
+  } else if (Cypress.Tags.isRuntime('PROD')) {
     cy.visit('https://prod.example.com')
   }
   
@@ -101,8 +101,8 @@ it('should test feature', { tags: ['IS_QA', 'IS_PROD'] }, () => {
 ### Environment-Specific URLs
 
 ```javascript
-it('should use correct environment', { tags: ['IS_QA', 'IS_PROD'] }, () => {
-  const baseUrl = Cypress.Tags.isRuntime('IS_QA')
+it('should use correct environment', { tags: ['QA', 'PROD'] }, () => {
+  const baseUrl = Cypress.Tags.isRuntime('QA')
     ? 'https://qa.example.com'
     : 'https://prod.example.com'
   
@@ -143,15 +143,15 @@ it('should process data', { tags: ['SMALL_DATA', 'LARGE_DATA'] }, () => {
 
 ```javascript
 // Get runtime tag
-const tag = Cypress.Tags.getRuntime() // 'IS_QA' or null
+const tag = Cypress.Tags.getRuntime() // 'QA' or null
 
 // Check if running with specific tag
-if (Cypress.Tags.isRuntime('IS_QA')) {
+if (Cypress.Tags.isRuntime('QA')) {
   // QA-specific logic
 }
 
 // Check for any of multiple tags
-if (Cypress.Tags.isAnyRuntime('IS_QA', 'IS_STAGING')) {
+if (Cypress.Tags.isAnyRuntime('QA', 'IS_STAGING')) {
   // Non-production logic
 }
 ```
@@ -160,7 +160,7 @@ if (Cypress.Tags.isAnyRuntime('IS_QA', 'IS_STAGING')) {
 
 ```javascript
 // Get test's tags
-const tags = Cypress.Tags.getTest() // ['IS_QA', 'SMOKE']
+const tags = Cypress.Tags.getTest() // ['QA', 'SMOKE']
 
 // Check if test has specific tag
 if (Cypress.Tags.hasTest('SMOKE')) {
@@ -180,13 +180,13 @@ if (Cypress.Tags.matchesRuntime()) {
 npx cypress run
 
 # Pass runtime tag for conditional logic (all tests still run)
-npx cypress run --env conditionalTags=IS_QA
+npx cypress run --env conditionalTags=QA
 
 # Pass multiple runtime tags
 npx cypress run --env conditionalTags=tag5+tag6
 
 # Open Cypress UI with runtime tag
-npx cypress open --env conditionalTags=IS_QA
+npx cypress open --env conditionalTags=QA
 
 # With @cypress/grep: Filter tests + conditional logic
 npx cypress run --env grepTags=tag2,conditionalTags=tag5+tag6
