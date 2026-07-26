@@ -2,6 +2,18 @@
  * TypeScript definitions for cypress-conditional-tags
  */
 
+/** Metadata for a single test found by the static spec scanner */ 
+interface TestEntry {
+     /** Relative file path, e.g. "cypress/e2e/login.cy.js" */ 
+     file: string;
+     /** The it() title string */ 
+     title: string;
+     /** Full title including describe path, e.g. "Suite > test title" */ 
+     fullTitle: string;
+     /** All tags — own tags merged with ancestor describe tags */ 
+     tags: string[];
+}
+
 declare namespace Cypress {
      interface Chainable {
           /**
@@ -24,7 +36,7 @@ declare namespace Cypress {
 
           /**
           * Check if runtime tag matches the given tag (async)
-          * @paramtag - Tag to check
+          * @param tag - Tag to check
           * @example
           * cy.isRuntimeTag('IS_QA').then(matches => {
           *   if (matches) {
@@ -32,10 +44,10 @@ declare namespace Cypress {
           *   }
           * })
           */
-          isRuntimeTag(tag:string): Chainable<boolean>;
+          isRuntimeTag(tag: string): Chainable<boolean>;
 
           /**
-          * Get tags for current test from config (async)
+          * Get tags for current test - includes own tags and all ancestor describe tags (async)
           * @example
           * cy.getTestTags().then(tags => {
           *   expect(tags).to.include('IS_QA')
@@ -45,7 +57,7 @@ declare namespace Cypress {
 
           /**
           * Check if current test has a specific tag (async)
-          * @paramtag - Tag to check
+          * @param tag - Tag to check
           * @example
           * cy.hasTestTag('IS_QA').then(hasIt => {
           *   if (hasIt) {
@@ -65,6 +77,35 @@ declare namespace Cypress {
           * })
           */
           matchesRuntimeTag(): Chainable<boolean>;
+
+          /** 
+           * Query all tests across spec files that have the given tag (async, requires specPattern in setupNodeEvents) 
+           * @param tag - Tag to search for 
+           * @example 
+           * cy.getTestsByTag('IS_QA').then(tests => { 
+           * cy.log(Found ${tests.length} tests tagged IS_QA) 
+           * tests.forEach(t => cy.log(${t.file}: ${t.fullTitle})) 
+           * }) 
+           */ 
+          getTestsByTag(tag: string): Chainable<TestEntry[]>; 
+    
+          /** 
+           * Get all tests across spec files that have at least one tag (async, requires specPattern in setupNodeEvents) 
+           * @example 
+           * cy.getAllTaggedTests().then(tests => { 
+           * cy.log(Total tagged tests: ${tests.length})
+           * }) 
+           */ 
+          getAllTaggedTests(): Chainable<TestEntry[]>; 
+    
+          /** 
+               * Get a sorted list of all unique tags found across all spec files (async, requires specPattern in setupNodeEvents) 
+          * @example 
+          * cy.getAllTags().then(tags => { 
+          * cy.log(Available tags: ${tags.join(', ')}) 
+          * }) 
+          */ 
+          getAllTags(): Chainable<string[]>; 
      }
 
      interface Tags {
@@ -90,18 +131,18 @@ declare namespace Cypress {
 
      /**
      * Check if runtime tag matches the given tag (synchronous)
-     * @paramtag - Tag to check
+     * @param tag - Tag to check
      * @returns true if runtime tag matches
      * @example
      * if (Cypress.Tags.isRuntime('IS_QA')) {
      *   cy.log('Running in QA mode')
      * }
      */
-     isRuntime(tag:string): boolean;
+     isRuntime(tag: string): boolean;
 
      /**
      * Check if runtime has any of the given tags (synchronous)
-     * @paramtags - Tags to check
+     * @param tags - Tags to check
      * @returns true if any tag matches
      * @example
      * if (Cypress.Tags.isAnyRuntime('IS_QA', 'IS_STAGING')) {
@@ -132,7 +173,7 @@ declare namespace Cypress {
 
      /**
      * Check if current test has a specific tag (synchronous)
-     * @paramtag - Tag to check
+     * @param tag - Tag to check
      * @returns true if test has the tag
      * @example
      * if (Cypress.Tags.hasTest('IS_QA')) {
@@ -143,7 +184,7 @@ declare namespace Cypress {
 
      /**
      * Check if current test has any of the given tags (synchronous)
-     * @paramtags - Tags to check
+     * @param tags - Tags to check
      * @returns true if test has any tag
      * @example
      * if (Cypress.Tags.hasAnyTest('IS_QA', 'IS_GA')) {
@@ -154,7 +195,7 @@ declare namespace Cypress {
 
      /**
      * Check if current test has all of the given tags (synchronous)
-     * @paramtags - Tags to check
+     * @param tags - Tags to check
      * @returns true if test has all tags
      * @example
      * if (Cypress.Tags.hasAllTest('IS_QA', 'SMOKE')) {
@@ -182,13 +223,25 @@ declare namespace Cypress {
      }
 }
 
+/** Options for setupNodeEvents */ 
+interface SetupNodeEventsOptions {
+     /** 
+      * Glob pattern pointing at your spec files, relative to project root. 
+      * When provided, enables cy.getTestsByTag(), cy.getAllTaggedTests(), cy.getAllTags(). 
+      * @example 'cypress/e2e/**\/*.cy.js' 
+      */ 
+      specPattern?: string;
+}
+
 /**
 * Plugin configuration for cypress.config.js
+* @param options.specPattern — enables cross-file tag query tasks
 */
 export function setupNodeEvents(
      on: Cypress.PluginEvents,
-     config: Cypress.PluginConfigOptions
-):Cypress.PluginConfigOptions;
+     config: Cypress.PluginConfigOptions,
+     options?: SetupNodeEventsOptions
+): Cypress.PluginConfigOptions;
 
 /**
  * Support file setup for cypress/support/e2e.js
@@ -210,21 +263,21 @@ export function getAllRuntimeTags(): string[];
 
 /**
  * Check if runtime tag matches the given tag
- * @paramtag - Tag to check
+ * @param tag - Tag to check
  * @returns true if runtime tag matches
  */
 export function isRuntimeTag(tag: string): boolean;
 
 /**
  * Check if runtime has any of the given tags
- * @paramtags - Tags to check
+ * @param tags - Tags to check
  * @returns true if any tag matches
  */
 export function isAnyRuntimeTag(...tags: string[]): boolean;
 
 /**
  * Check if runtime has all of the given tags
- * @paramtags - Tags to check
+ * @param tags - Tags to check
  * @returns true if all tags match
  */
 export function isAllRuntimeTags(...tags: string[]): boolean;
@@ -237,21 +290,21 @@ export function getTestTags(): string[];
 
 /**
  * Check if current test has a specific tag
- * @paramtag - Tag to check
+ * @param tag - Tag to check
  * @returns true if test has the tag
  */
 export function hasTestTag(tag: string): boolean;
 
 /**
  * Check if current test has any of the given tags
- * @paramtags - Tags to check
+ * @param tags - Tags to check
  * @returns true if test has any tag
  */
 export function hasAnyTestTag(...tags: string[]): boolean;
 
 /**
  * Check if current test has all of the given tags
- * @paramtags - Tags to check
+ * @param tags - Tags to check
  * @returns true if test has all tags
  */
 export function hasAllTestTags(...tags: string[]): boolean;
@@ -261,3 +314,21 @@ export function hasAllTestTags(...tags: string[]): boolean;
  * @returns true if test has the runtime tag
  */
 export function matchesRuntimeTag(): boolean;
+
+/** 
+* Scan a single spec file and return all discovered test entries (Node-side helper) 
+* @param filePath - absolute path to the spec file 
+*/ 
+export function scanSpecFile(filePath: string): TestEntry[];
+   
+/** 
+ * Build a tag registry by scanning all spec files matching a glob pattern (Node-side helper) 
+ * @param specPattern - glob pattern relative to cwd 
+ */ 
+export function buildTagRegistry(specPattern: string): Map<string, TestEntry[]>;
+   
+/** 
+ * Extract tag string values from a config object fragment (Node-side helper) 
+ * @param configBody - the text between { } in an it/describe config argument 
+ */ 
+export function extractTagsFromConfigString(configBody: string): string[];
