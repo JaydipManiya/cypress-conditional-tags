@@ -7,10 +7,6 @@
  * See: https://docs.cypress.io/guides/references/migration-guide#Migrating-away-from-Cypressenv
  */
 
-const fs   = require('fs');
-const path = require('path');
-const glob = require('glob').sync || require('glob');
-
 const testTagStore = new Map();
 
 // Stack tracking the tags of currently executing describe() blocks.
@@ -234,7 +230,7 @@ function wrapDescribe(originalDescribe) {
       try {
         if (suiteFn) suiteFn.call(this);
       } finally {
-        // Always pop — even if suiteFn throws
+        // Always pop ï¿½ even if suiteFn throws
         describeScopeStack.pop();
       }
     });
@@ -247,7 +243,7 @@ function wrapDescribe(originalDescribe) {
 
 /**
  * Extract { title, tags, describePath } entries from a spec file by static analysis.
- * Uses a simple line-by-line regex scan — no runtime execution, no dependencies.
+ * Uses a simple line-by-line regex scan ï¿½ no runtime execution, no dependencies.
  *
  * Recognises patterns like:
  *   it('title', { tags: ['A', 'B'] }, ...)
@@ -259,6 +255,14 @@ function wrapDescribe(originalDescribe) {
  * @returns {Array<{file: string, title: string, fullTitle: string, tags: string[]}>}
  */
 function scanSpecFile(filePath, baseDir) {
+  // Use eval('require') so webpack does not statically bundle these Node-only
+  // modules into the browser build. This function is only ever called from
+  // setupNodeEvents (Node process) - never from the browser side.
+  //
+  const _require = eval('require');
+  const fs = _require('fs');
+  const path = _require('path');
+
   let source;
   try {
     source = fs.readFileSync(filePath, 'utf8');
@@ -275,7 +279,7 @@ function scanSpecFile(filePath, baseDir) {
   // Matches: describe('Suite', { tags: ['X'] }, ...) or describe('Suite', () => ...)
   const describeOpenRegex = /^\s*(?:describe|context)\s*\(\s*(['"`])(.*?)\1\s*(?:,\s*\{([^}]*)\})?/;
 
-  // Closing brace that ends a describe block (very rough heuristic — counts depth)
+  // Closing brace that ends a describe block (very rough heuristic ï¿½ counts depth)
   const describeCloseRegex = /^\s*\}\s*\)\s*;?\s*$/;
 
   const lines = source.split('\n');
@@ -326,7 +330,7 @@ function scanSpecFile(filePath, baseDir) {
 
 /**
  * Extract string values from a { tags: [...] } config fragment.
- * Only handles string literals — ignores dynamic/variable tags (by design).
+ * Only handles string literals - ignores dynamic/variable tags (by design).
  * @param {string} configBody - the content between { and } in the it/describe config
  * @returns {string[]}
  */
@@ -350,17 +354,22 @@ function extractTagsFromConfigString(configBody) {
  * @returns {Map<string, Array<{file,title,fullTitle,tags}>>} tag ? test entries
  */
 function buildTagRegistry(specPattern, baseDir) {
+  // Use eval('require') so webpack does not statically bundle these Node-only
+  // modules into the browser build. This function is only ever called from
+  // setupNodeEvents (Node process) - never from the browser side.
+  //
   const registry = new Map();
   const cwd      = baseDir || process.cwd();
 
-  // Resolve files — handle both glob.sync and the callable form
+  // Lazy-require glob here - this function only runs in the Node process
+  // (setupNodeEvents), never in the browser handle.
+  const globModule = require('glob');
+  const globFn     = globModule.sync || globModule;
+
+  // Resolve files matching pattern
   let files = [];
   try {
-    if (typeof glob === 'function') {
-      files = glob(specPattern, { nodir: true, cwd });
-    } else if (typeof glob.sync === 'function') {
-      files = glob.sync(specPattern, { nodir: true, cwd });
-    }
+      files = globFn(specPattern, { nodir: true, cwd });
   } catch (_) {
     files = [];
   }
@@ -467,7 +476,7 @@ function setupSupport() {
     );
   }
 
-  // -- Feature 2: Wrap it() — captures own tags + inherits describe tags ----
+  // -- Feature 2: Wrap it() ï¿½ captures own tags + inherits describe tags ----
   if (typeof it !== 'undefined') {
     const originalIt = it;
     global.it   = wrapIt(originalIt);
@@ -481,7 +490,7 @@ function setupSupport() {
     });
   }
 
-  // -- Feature 2: Wrap describe() — pushes/pops suite tags onto scope stack -
+  // -- Feature 2: Wrap describe() ï¿½ pushes/pops suite tags onto scope stack -
   if (typeof describe !== 'undefined') {
     const originalDescribe = describe;
     global.describe = wrapDescribe(originalDescribe);
