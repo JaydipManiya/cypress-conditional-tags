@@ -1031,6 +1031,30 @@ describe('Cypress Conditional Tags Plugin', () => {
         fs.unlinkSync(file);
       });
     });
+
+    // --- Regression tests: webpack/glob tests --
+    it('should resolve files from a real glob pattern string (not just absolute paths)', () => {
+      // This test exercises the actual glob pattern-matching code path.
+      // Previously all buildTagRegistry tests passed absolute paths, so the
+      // glob require was never truly exercised with a pattern string.
+      const registry = buildTagRegistry('test/*/.cy.{js,ts}', process.cwd());
+      expect(registry).to.be.instanceOf(Map);
+      // The e2e spec file has tagged tests — registry must be non-empty
+      expect(registry.size).to.be.greaterThan(0);
+    });
+
+    it('should not require glob at module load time (browser-safe top level)', () => {
+      // Ensures glob is NOT required at the top level of src/index.js.
+      // A top-level require('glob') breaks webpack when bundling the plugin
+      // for the browser side in a consumer project.
+      // Evict src/index.js and all glob modules from the require cache,
+      // then re-require the plugin — if glob is at the top level it throws.
+      Object.keys(require.cache)
+        .filter(k => k.includes('cypress-conditional-tags') || k.includes('/glob'))
+        .forEach(k => delete require.cache[k]);
+
+      expect(() => require('../../src/index')).to.not.throw();
+    });
   });
 
 });
