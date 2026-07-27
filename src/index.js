@@ -255,10 +255,16 @@ function wrapDescribe(originalDescribe) {
  * @returns {Array<{file: string, title: string, fullTitle: string, tags: string[]}>}
  */
 function scanSpecFile(filePath, baseDir) {
-  // webpackIgnore: true tells webpack to skip bundling these Node-only modules.
-  // This function is only called from setupNodeEvents (Node process) - never browser.
-  const fs = require('fs');
-  const path = require('path');
+  // eval('require') is opaque to webpack's static analyser — webpack does not
+  // parse eval() string contents, so it never finds 'fs' or 'path' as module
+  // identifiers and never traverses their dependency trees.
+  // At runtime this executes in the CJS module scope where require is defined.
+  // These modules are only available in the Node process (setupNodeEvents).
+  /* eslint-disable no-eval */
+  const _req = eval('require');
+  /* eslint-enable no-eval */
+  const fs   = _req('fs');
+  const path = _req('path');
 
   let source;
   try {
@@ -351,10 +357,16 @@ function extractTagsFromConfigString(configBody) {
  * @returns {Map<string, Array<{file,title,fullTitle,tags}>>} tag ? test entries
  */
 function buildTagRegistry(specPattern, baseDir) {
-  // webpackIgnore: true tells webpack to skip bundling these Node-only modules.
-  // This function is only called from setupNodeEvents (Node process) - never browser.
-  const path       = require('path');
-  const globModule = require('glob');
+  // eval('require') is opaque to webpack's static analyser — webpack does not
+  // parse eval() string contents, so it never finds 'path' or 'glob' as module
+  // identifiers and never traverses glob's node:* ESM dependecy tree.
+  // At runtime this executes in the CJS module scope where require is defined.
+  // These modules are only available in the Node process (setupNodeEvents).
+  /* eslint-disable no-eval */
+  const _req = eval('require');
+  /* eslint-enable no-eval */
+  const path       = _req('path');
+  const globModule = _req('glob');
   const globFn     = globModule.sync || globModule;
 
   const registry = new Map();
